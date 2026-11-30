@@ -6,6 +6,7 @@ import 'reminders_screen.dart';
 import 'appearance_screen.dart';
 import 'export_data_screen.dart';
 import 'about_screen.dart';
+import 'journal_preferences_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
@@ -254,12 +255,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                       textColor: textColor,
                       isDark: isDark,
                       onTap: () {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: const Text("Journal preferences saved"),
-                            backgroundColor: accentColor,
-                            behavior: SnackBarBehavior.floating,
-                          ),
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(builder: (_) => const JournalPreferencesScreen()),
                         );
                       },
                     ),
