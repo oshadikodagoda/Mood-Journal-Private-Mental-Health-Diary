@@ -1,4 +1,9 @@
 ﻿import 'package:flutter/material.dart';
+import 'privacy_policy_screen.dart';
+import 'terms_of_use_screen.dart';
+import 'rate_app_screen.dart';
+import 'share_app_screen.dart';
+import 'contact_support_screen.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -80,6 +85,8 @@ class AboutScreen extends StatelessWidget {
             ),
 
             const SizedBox(height: 20),
+
+            // Privacy-first badge
             Container(
               decoration: BoxDecoration(
                 color: cardBg,
@@ -99,6 +106,73 @@ class AboutScreen extends StatelessWidget {
               ),
             ),
 
+            const SizedBox(height: 20),
+
+            // Legal & More section
+            _buildSectionHeader("Legal & More", subtextColor),
+            const SizedBox(height: 10),
+            Container(
+              decoration: BoxDecoration(
+                color: cardBg,
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(color: Colors.black.withOpacity(isDark ? 0.2 : 0.03), blurRadius: 10, offset: const Offset(0, 4)),
+                ],
+              ),
+              child: Column(
+                children: [
+                  // Privacy Policy
+                  _buildAboutTile(
+                    icon: Icons.privacy_tip_outlined,
+                    title: "Privacy Policy",
+                    textColor: textColor,
+                    isDark: isDark,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const PrivacyPolicyScreen())),
+                  ),
+                  Divider(height: 1, indent: 56, endIndent: 16, color: isDark ? Colors.white12 : Colors.black12),
+
+                  // Terms of Use
+                  _buildAboutTile(
+                    icon: Icons.gavel_outlined,
+                    title: "Terms of Use",
+                    textColor: textColor,
+                    isDark: isDark,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const TermsOfUseScreen())),
+                  ),
+                  Divider(height: 1, indent: 56, endIndent: 16, color: isDark ? Colors.white12 : Colors.black12),
+
+                  // Rate App
+                  _buildAboutTile(
+                    icon: Icons.star_outline_rounded,
+                    title: "Rate Mood Journal",
+                    textColor: textColor,
+                    isDark: isDark,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const RateAppScreen())),
+                  ),
+                  Divider(height: 1, indent: 56, endIndent: 16, color: isDark ? Colors.white12 : Colors.black12),
+
+                  // Share with Friend
+                  _buildAboutTile(
+                    icon: Icons.share_outlined,
+                    title: "Share with a Friend",
+                    textColor: textColor,
+                    isDark: isDark,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ShareAppScreen())),
+                  ),
+                  Divider(height: 1, indent: 56, endIndent: 16, color: isDark ? Colors.white12 : Colors.black12),
+
+                  // Contact Support
+                  _buildAboutTile(
+                    icon: Icons.support_agent_outlined,
+                    title: "Contact Support",
+                    textColor: textColor,
+                    isDark: isDark,
+                    onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const ContactSupportScreen())),
+                  ),
+                ],
+              ),
+            ),
+
             const SizedBox(height: 40),
             Text(
               "\"A calmer mind builds a brighter tomorrow ✨\"",
@@ -109,6 +183,31 @@ class AboutScreen extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, Color color) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(
+        title,
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: color),
+      ),
+    );
+  }
+
+  Widget _buildAboutTile({
+    required IconData icon,
+    required String title,
+    required Color textColor,
+    required bool isDark,
+    required VoidCallback onTap,
+  }) {
+    return ListTile(
+      leading: Icon(icon, color: textColor, size: 22),
+      title: Text(title, style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500, color: textColor)),
+      trailing: Icon(Icons.chevron_right, color: isDark ? Colors.white38 : Colors.black38, size: 20),
+      onTap: onTap,
     );
   }
 }

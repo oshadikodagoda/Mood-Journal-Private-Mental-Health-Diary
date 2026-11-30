@@ -5,6 +5,7 @@ import 'package:table_calendar/table_calendar.dart';
 import '../models/journal_entry.dart';
 import '../providers/journal_provider.dart';
 import 'entry_detail_screen.dart';
+import 'search_filter_screen.dart';
 
 class JournalHistoryScreen extends StatefulWidget {
   const JournalHistoryScreen({super.key});
@@ -17,6 +18,8 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = "";
   String _selectedMoodFilter = "All"; // Active mood filter
+  String? _selectedEmotionFilter;
+  DateTime? _selectedDateFilter;
   int _viewMode = 0; // 0 = List, 1 = Calendar
 
   DateTime _focusedDay = DateTime.now();
@@ -33,6 +36,12 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       context.read<JournalProvider>().loadEntries();
     });
+  }
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
 
   String _getMoodEmoji(String mood) {
@@ -57,6 +66,31 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
       case 'Very Sad': return const Color(0xFFEBE4F5);
       case 'Calm': return const Color(0xFFE8F3E9); 
       default: return const Color(0xFFFFF0F0); 
+    }
+  }
+
+  // --- OPEN FULL SEARCH & FILTER SCREEN (Figma Screen 10) ---
+  Future<void> _openSearchFilterScreen() async {
+    final result = await Navigator.push>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SearchFilterScreen(
+          initialQuery: _searchQuery,
+          initialMood: _selectedMoodFilter,
+          initialEmotion: _selectedEmotionFilter,
+          initialDate: _selectedDateFilter,
+        ),
+      ),
+    );
+
+    if (result != null) {
+      setState(() {
+        _searchQuery = result['query'] ?? "";
+        _searchController.text = _searchQuery;
+        _selectedMoodFilter = result['mood'] ?? "All";
+        _selectedEmotionFilter = result['emotion'];
+        _selectedDateFilter = result['date'];
+      });
     }
   }
 
@@ -119,7 +153,19 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
                       );
                     }).toList(),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 16),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      icon: Icon(Icons.tune, color: accentColor),
+                      label: Text("More Filters (Emotions & Date)", style: TextStyle(color: accentColor)),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        _openSearchFilterScreen();
+                      },
+                    ),
+                  ),
+                  const SizedBox(height: 16),
                 ],
               ),
             );
@@ -131,6 +177,7 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final hasActiveFilter = _selectedMoodFilter != "All" || _selectedEmotionFilter != null || _selectedDateFilter != null;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final theme = Theme.of(context);
     final accentColor = theme.colorScheme.primary;
@@ -158,14 +205,15 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
               return Center(child: CircularProgressIndicator(color: accentColor));
             }
 
-            // Multi-criteria filter: Keyword (FR10) + Mood Tag (FR11)
+            // Multi-criteria filter: Keyword (FR10) + Mood Tag (FR11) + Emotion + Date
             final filteredEntries = provider.entries.where((entry) {
               final query = _searchQuery.toLowerCase();
               final matchesQuery = query.isEmpty || 
                   entry.title.toLowerCase().contains(query) || 
                   entry.content.toLowerCase().contains(query);
               final matchesMood = _selectedMoodFilter == "All" || entry.mood == _selectedMoodFilter;
-              return matchesQuery && matchesMood;
+              final matchesDate = _selectedDateFilter == null || isSameDay(entry.date, _selectedDateFilter);
+              return matchesQuery && matchesMood && matchesDate;
             }).toList();
 
             return Column(
@@ -203,34 +251,71 @@ class _JournalHistoryScreenState extends State<JournalHistoryScreen> {
                         height: 50,
                         width: 50,
                         decoration: BoxDecoration(
-                          color: _selectedMoodFilter != "All" ? accentColor : cardBg,
+                          color: hasActiveFilter ? accentColor : cardBg,
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: IconButton(
                           icon: Icon(
                             Icons.tune, 
-                            color: _selectedMoodFilter != "All" ? Colors.white : textColor,
+                            color: hasActiveFilter ? Colors.white : textColor,
                           ),
-                          onPressed: () => _showFilterModal(isDark, cardBg, textColor, subtextColor, accentColor),
+                          onPressed: _openSearchFilterScreen,
                         ),
                       )
                     ],
                   ),
                 ),
                 
-                // Active Filter Tag Indicator
-                if (_selectedMoodFilter != "All")
+                // Active Filter Tag Indicators
+                if (hasActiveFilter)
                   Padding(
                     padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
-                    child: Row(
-                      children: [
-                        Chip(
-                          label: Text("Filter: $_selectedMoodFilter", style: const TextStyle(fontSize: 12, color: Colors.white)),
-                          backgroundColor: accentColor,
-                          deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
-                          onDeleted: () => setState(() => _selectedMoodFilter = "All"),
-                        ),
-                      ],
+                    child: SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          if (_selectedMoodFilter != "All")
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: Chip(
+                                label: Text("Mood: $_selectedMoodFilter", style: const TextStyle(fontSize: 12, color: Colors.white)),
+                                backgroundColor: accentColor,
+                                deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+                                onDeleted: () => setState(() => _selectedMoodFilter = "All"),
+                              ),
+                            ),
+                          if (_selectedEmotionFilter != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: Chip(
+                                label: Text("Emotion: $_selectedEmotionFilter", style: const TextStyle(fontSize: 12, color: Colors.white)),
+                                backgroundColor: accentColor,
+                                deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+                                onDeleted: () => setState(() => _selectedEmotionFilter = null),
+                              ),
+                            ),
+                          if (_selectedDateFilter != null)
+                            Padding(
+                              padding: const EdgeInsets.only(right: 8.0),
+                              child: Chip(
+                                label: Text("Date: ${DateFormat('MMM d').format(_selectedDateFilter!)}", style: const TextStyle(fontSize: 12, color: Colors.white)),
+                                backgroundColor: accentColor,
+                                deleteIcon: const Icon(Icons.close, size: 16, color: Colors.white),
+                                onDeleted: () => setState(() => _selectedDateFilter = null),
+                              ),
+                            ),
+                          TextButton(
+                            onPressed: () {
+                              setState(() {
+                                _selectedMoodFilter = "All";
+                                _selectedEmotionFilter = null;
+                                _selectedDateFilter = null;
+                              });
+                            },
+                            child: Text("Clear all", style: TextStyle(fontSize: 12, color: subtextColor)),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
 
